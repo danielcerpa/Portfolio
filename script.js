@@ -4,9 +4,12 @@ const translations = {
     title: "Portfolio",
     nav: { home: "Inicio", contact: "Contacto" },
     hero: {
-      role: "Desarrollador <span class=\"role-pill\">Fullstack</span> y Analista de Datos",
+      roles: {
+        fullstack: "Desarrollador Fullstack",
+        analyst: "Analista de Datos"
+      },
       contact: "Contactar",
-      body: "<p>Desarrollo sistemas web para organizar procesos de trabajo y convertir datos en información útil.</p><p>Trabajo con <strong>JavaScript, PHP, MySQL y Python</strong>. Realicé mis residencias profesionales y cuento con experiencia en soporte técnico, gestión y análisis de datos.</p>",
+      body: "<p>Desarrollo sistemas web para organizar procesos de trabajo y convertir datos en información útil.</p><p>Me especializo en <strong>JavaScript, PHP, MySQL y Python</strong>. Realicé mis residencias profesionales y cuento con experiencia en soporte técnico, gestión y análisis de datos.</p>",
       cv: "Descargar CV"
     },
     skills: {
@@ -34,6 +37,11 @@ const translations = {
         label: "Colaboración institucional",
         title: "ITESI · Universidad de Guanajuato",
         description: "Desarrollo de un sistema de gestión de colecciones entomológicas en el marco del convenio entre ITESI y la UG, con guías de uso en sus módulos."
+      },
+      support: {
+        label: "Dic 2022 – Ago 2025",
+        title: "Soporte Técnico de TI · Transportes Hernie",
+        description: "Atendí y resolví incidencias de hardware, redes y software para más de 20 usuarios locales y remotos, reduciendo tiempos de inactividad. Realicé mantenimiento preventivo y correctivo a equipos, periféricos y bases de datos internas, y documenté procedimientos de soporte para estandarizar la resolución de los problemas más frecuentes."
       }
     },
     projects: {
@@ -72,9 +80,12 @@ const translations = {
     title: "Portfolio",
     nav: { home: "Home", contact: "Contact" },
     hero: {
-      role: "<span class=\"role-pill\">Fullstack</span> Developer and Data Analyst",
-      contact: "Get in touch",
-      body: "<p>I build web systems that organize workflows and turn data into useful information.</p><p>I work with <strong>JavaScript, PHP, MySQL and Python</strong>. I completed my professional residency and have experience with technical support, management and data analysis projects.</p>",
+      roles: {
+        fullstack: "Fullstack Developer",
+        analyst: "Data Analyst"
+      },
+      contact: "Contact",
+      body: "<p>I build web systems that organize workflows and turn data into useful information.</p><p>I specialize in <strong>JavaScript, PHP, MySQL and Python</strong>. I completed my professional residency and have experience with technical support, management and data analysis projects.</p>",
       cv: "Download CV"
     },
     skills: {
@@ -102,6 +113,11 @@ const translations = {
         label: "Institutional collaboration",
         title: "ITESI · University of Guanajuato",
         description: "Development of an entomological collection management system under the collaboration agreement between ITESI and UG, with user guides throughout its modules."
+      },
+      support: {
+        label: "Dec 2022 – Aug 2025",
+        title: "IT Technical Support · Transportes Hernie",
+        description: "Handled and resolved hardware, network and software incidents for more than 20 local and remote users, reducing downtime. Performed preventive and corrective maintenance on equipment, peripherals and internal databases, and documented support procedures to standardize the resolution of the most frequent issues."
       }
     },
     projects: {
@@ -139,11 +155,13 @@ const translations = {
 };
 
 let currentLang = 'es';
+let refreshRoleTicker = () => {};
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeToggle();
   initLanguageSwitcher();
   applyLanguage(currentLang);
+  initRoleTicker();
   initTabs();
   initCopyEmail();
   initNavSpy();
@@ -221,6 +239,105 @@ function applyLanguage(lang) {
     const value = getNestedValue(t, el.dataset.i18nHtml);
     if (value !== undefined) el.innerHTML = value;
   });
+
+  refreshRoleTicker();
+}
+
+// Rotating hero role capsule ("Desarrollador Fullstack" <-> "Analista de Datos")
+function initRoleTicker() {
+  const pill = document.getElementById('roleTicker');
+  const win = pill?.querySelector('.role-window');
+  const track = pill?.querySelector('.role-track');
+  const items = pill ? [...pill.querySelectorAll('.role-item')] : [];
+  if (!pill || !win || !track || items.length < 3) return;
+
+  const roles = ['fullstack', 'analyst'];
+  const HOLD_MS = 1900;
+  const TRANSITION_MS = 450;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let step = 0;
+  let holdTimer = null;
+  let resetTimer = null;
+
+  const measureWidth = (idx) => Math.ceil(items[idx].getBoundingClientRect().width) + 1;
+
+  const syncWidth = (animate = false) => {
+    const activeIdx = step % roles.length;
+    const widthPx = `${measureWidth(activeIdx)}px`;
+    if (!animate) {
+      win.classList.add('is-measuring');
+      win.style.width = widthPx;
+      void win.offsetWidth;
+      win.classList.remove('is-measuring');
+    } else {
+      win.style.width = widthPx;
+    }
+  };
+
+  const resetToStart = () => {
+    clearTimeout(resetTimer);
+    resetTimer = null;
+    track.classList.add('is-resetting');
+    step = 0;
+    track.style.transform = 'translateY(0)';
+    void track.offsetWidth;
+    track.classList.remove('is-resetting');
+  };
+
+  const scheduleNext = () => {
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(advance, HOLD_MS);
+  };
+
+  const advance = () => {
+    if (document.hidden) return;
+    if (reducedMotion.matches) {
+      step = step === 0 ? 1 : 0;
+      pill.dataset.role = roles[step];
+      track.style.transform = `translateY(calc(${step} * -1 * var(--role-line)))`;
+      syncWidth(false);
+      scheduleNext();
+      return;
+    }
+
+    step += 1;
+    pill.dataset.role = roles[step % roles.length];
+    track.style.transform = `translateY(calc(${step} * -1 * var(--role-line)))`;
+    syncWidth(true);
+
+    if (step === roles.length) {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        resetToStart();
+        scheduleNext();
+      }, TRANSITION_MS);
+    } else {
+      scheduleNext();
+    }
+  };
+
+  refreshRoleTicker = () => syncWidth(false);
+
+  syncWidth(false);
+  document.fonts?.ready.then(() => syncWidth(false));
+  addEventListener('resize', () => syncWidth(false));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearTimeout(holdTimer);
+      clearTimeout(resetTimer);
+      holdTimer = null;
+      resetTimer = null;
+      return;
+    }
+    if (step >= roles.length) {
+      resetToStart();
+      syncWidth(false);
+    }
+    scheduleNext();
+  });
+
+  scheduleNext();
 }
 
 function getNestedValue(obj, path) {
